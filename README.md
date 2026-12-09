@@ -1,3 +1,5 @@
+Arboreus on [![YouTube](https://img.shields.io/badge/YouTube-@ArboreusSystems-FF0000?style=flat&logo=youtube&logoColor=white)](https://www.youtube.com/@ArboreusSystems) / [![Telegram](https://img.shields.io/badge/Telegram-@ArboreusSystems-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/ArboreusSystems).
+====================
 Arboreus Qt Privacy module for Qt 6+ mobile iOS or Android applications
 ====================
 
@@ -16,9 +18,10 @@ The module is developed for Qt 6.12+ on iOS and Android. macOS is supported by t
 
 Under the hood `APrivateBuffer` uses the OpenSSL secure heap (`CRYPTO_secure_*`, `OPENSSL_cleanse`) https://www.openssl.org. OpenSSL 3 is under the Apache 2.0 license.
 
-Support developing, maintaining and testing Arboreus Qt Privacy module via [![Tribute](https://img.shields.io/badge/Tribute-Donate-2CA5E0?style=flat)](https://web.tribute.tg/d/VSb) or via [![Telegram](https://img.shields.io/badge/Telegram-Donate-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/tribute/app?startapp=dVSb) or just by giving the star to this repository.
-
-Arboreus on [![YouTube](https://img.shields.io/badge/YouTube-@ArboreusSystems-FF0000?style=flat&logo=youtube&logoColor=white)](https://www.youtube.com/@ArboreusSystems) / [![Telegram](https://img.shields.io/badge/Telegram-@ArboreusSystems-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/ArboreusSystems).
+Support developing, maintaining and testing Arboreus Qt Privacy module 
+* via [![Tribute](https://img.shields.io/badge/Tribute-Donate-2CA5E0?style=flat)](https://web.tribute.tg/d/VSb)
+* via [![Telegram](https://img.shields.io/badge/Telegram-Donate-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/tribute/app?startapp=dVSb)
+* just by giving the star to this repository
 
 ## Security Architecture
 
