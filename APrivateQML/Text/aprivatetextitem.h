@@ -18,7 +18,7 @@
 #define APRIVATETEXTITEM_H
 
 // Precompiled includes
-#include <aprivate_pch.h>
+#include <aprivateqml_pch.h>
 
 // System includes
 

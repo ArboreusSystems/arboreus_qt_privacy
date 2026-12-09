@@ -16,7 +16,7 @@
 #define APRIVATENATIVEANDROID_H
 
 // Precompiled includes
-#include <aprivate_pch.h>
+#include <aprivatescreen_pch.h>
 
 // System includes
 

@@ -18,7 +18,7 @@
 #define APRIVATEBUFFERSTORAGE_H
 
 // Precompiled includes
-#include <aprivate_pch.h>
+#include <aprivatebuffer_pch.h>
 
 // System includes
 
