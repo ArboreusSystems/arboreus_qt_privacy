@@ -1,7 +1,6 @@
-[![YouTube](https://img.shields.io/badge/YouTube-@ArboreusSystems-FF0000?style=flat&logo=youtube&logoColor=white)](https://www.youtube.com/@ArboreusSystems) / [![Telegram](https://img.shields.io/badge/Telegram-@ArboreusSystems-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/ArboreusSystems).
+[![YouTube](https://img.shields.io/badge/YouTube-@ArboreusSystems-FF0000?style=flat&logo=youtube&logoColor=white)](https://www.youtube.com/@ArboreusSystems) / [![Telegram](https://img.shields.io/badge/Telegram-@ArboreusSystems-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/ArboreusSystems)
 ====================
 # Arboreus Qt Privacy module for Qt 6+ mobile iOS or Android applications
-====================
 
 Arboreus Qt Privacy is a set of static Qt 6 libraries that protect secrets (passwords, PINs, keys, recovery phrases) while they live in the memory and on the screen of iOS and Android applications. It ships with `APrivateHardening`, a source-less CMake library that applies compiler and linker hardening to every target of a Qt 6 CMake project.
 
