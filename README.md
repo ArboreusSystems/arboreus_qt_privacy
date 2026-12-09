@@ -17,7 +17,9 @@ The module is developed for Qt 6.12+ on iOS and Android. macOS is supported by t
 
 Under the hood `APrivateBuffer` uses the OpenSSL secure heap (`CRYPTO_secure_*`, `OPENSSL_cleanse`) https://www.openssl.org. OpenSSL 3 is under the Apache 2.0 license.
 
-Support developing, maintaining and testing Arboreus Qt Privacy module 
+## Support developing 
+
+If you like this module, you could be supporting it:
 * via [![Tribute](https://img.shields.io/badge/Tribute-Donate-2CA5E0?style=flat)](https://web.tribute.tg/d/W0E)
 * via [![Telegram](https://img.shields.io/badge/Telegram-Donate-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/tribute/app?startapp=dW0E)
 * just by giving the star to this repository
