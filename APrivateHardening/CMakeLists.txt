@@ -13,14 +13,21 @@
 #   What is applied:
 #     - Stack protection: -fstack-protector-strong, -fstack-clash-protection
 #       (not on Android armeabi-v7a).
+#     - Zero initialisation of uninitialised stack variables:
+#       -ftrivial-auto-var-init=zero.
 #     - Position independent code: POSITION_INDEPENDENT_CODE ON, -pie for
 #       executables.
-#     - Android ELF hardening: -z relro, -z now, -z noexecstack.
+#     - Android ELF hardening: -z relro, -z now, -z noexecstack, and
+#       --no-undefined for shared and module libraries.
+#     - Android 64-bit ABIs (arm64-v8a, x86_64): 16 KB page alignment
+#       (-z max-page-size=16384), required by Google Play for Android 15+.
+#     - Android arm64-v8a: -mbranch-protection=standard (PAC + BTI).
 #     - _FORTIFY_SOURCE=3 (2 on Android armeabi-v7a) in Release, MinSizeRel
 #       and RelWithDebInfo.
 #     - Security warnings as errors: format-security, array-bounds, vla,
 #       return-type, plus Objective-C safety warnings.
-#     - Qt safety definitions: QT_NO_CAST_FROM_ASCII, QT_NO_CAST_TO_ASCII,
+#     - Qt safety definitions (compile definitions): QT_NO_CAST_FROM_ASCII,
+#       QT_NO_CAST_TO_ASCII, QT_NO_CAST_FROM_BYTEARRAY,
 #       QT_NO_URL_CAST_FROM_STRING, QT_DISABLE_DEPRECATED_BEFORE,
 #       QT_STRICT_ITERATORS.
 #     - Hidden symbol visibility and hidden inline functions.
@@ -30,7 +37,8 @@
 #       (-Ounchecked, -enforce-exclusivity=unchecked, -remove-runtime-asserts,
 #       SWIFT_DISABLE_SAFETY_CHECKS).
 #     - Optional AddressSanitizer + UndefinedBehaviorSanitizer for
-#       non-Release builds.
+#       non-Release builds. On Android and iOS the sanitizer runtime must be
+#       packaged into the APK/IPA.
 #
 # Usage:
 #
@@ -107,7 +115,7 @@
 # @exitcode 1 FATAL_ERROR on an unsupported platform, compiler or Qt version,
 #   sanitizers in a Release build, or Swift flags that disable safety checks.
 
-cmake_minimum_required(VERSION 3.21...3.31)
+cmake_minimum_required(VERSION 3.30)
 
 set(A_NAME_TARGET APrivateHardening)
 set(A_PREFIX A_${A_NAME_TARGET})
@@ -208,6 +216,7 @@ add_library(ARB::${A_NAME_TARGET} ALIAS ${A_NAME_TARGET})
 # @set ${A_PREFIX}_OPTIMISED True for Release, MinSizeRel and RelWithDebInfo.
 # @set ${A_PREFIX}_IS_EXECUTABLE True when the target is an executable.
 # @set ${A_PREFIX}_IS_LINKED True for executables, shared and module libraries.
+# @set ${A_PREFIX}_IS_SHARED True for shared and module libraries.
 # @set ${A_PREFIX}_SWIFT_LINK True when swiftc links the target.
 # @set ${A_PREFIX}_SANITISE_CONDITIONS True when sanitizers are injected.
 # @stdout Nothing.
@@ -224,6 +233,7 @@ macro(fPrivateHardeningGenexConstants)
 	set(${A_PREFIX}_OPTIMISED "$<CONFIG:Release,MinSizeRel,RelWithDebInfo>")
 	set(${A_PREFIX}_IS_EXECUTABLE "$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>")
 	set(${A_PREFIX}_IS_LINKED "$<IN_LIST:$<TARGET_PROPERTY:TYPE>,EXECUTABLE;SHARED_LIBRARY;MODULE_LIBRARY>")
+	set(${A_PREFIX}_IS_SHARED "$<IN_LIST:$<TARGET_PROPERTY:TYPE>,SHARED_LIBRARY;MODULE_LIBRARY>")
 	set(${A_PREFIX}_SWIFT_LINK "$<LINK_LANGUAGE:Swift>")
 	get_property(${A_PREFIX}_SANITISE_CONDITIONS GLOBAL PROPERTY A_PRIVATE_HARDENING_SANITISE_COND)
 endmacro()
@@ -242,6 +252,16 @@ if(${A_PREFIX}_ENTERPRISE_SANITIZERS)
 		set_property(GLOBAL PROPERTY A_PRIVATE_HARDENING_SANITISE_COND "$<NOT:$<CONFIG:Release,MinSizeRel>>")
 	endif()
 	message(STATUS "${A_NAME_TARGET}: injecting Address and Undefined Behavior Sanitizers")
+	if(ANDROID)
+		message(STATUS
+			"${A_NAME_TARGET}: the sanitizer runtime (libclang_rt.asan-*-android.so and a wrap.sh) "
+			"must be packaged into the APK, otherwise the app crashes on launch.")
+	elseif(IOS)
+		message(STATUS
+			"${A_NAME_TARGET}: the sanitizer runtime (libclang_rt.asan_ios_dynamic.dylib, "
+			"libclang_rt.ubsan_ios_dynamic.dylib) must be embedded in the app bundle, "
+			"otherwise the app crashes on launch.")
+	endif()
 endif()
 
 fPrivateHardeningGenexConstants()
@@ -285,6 +305,15 @@ if(NOT ${A_PREFIX}_IS_ANDROID_ARM32)
 	fPrivateHardeningAddCheckedCompileFlag(CXX "${${A_PREFIX}_CLANG}" -fstack-clash-protection)
 endif()
 
+fPrivateHardeningAddCheckedCompileFlag(CXX "${${A_PREFIX}_CLANG}" -ftrivial-auto-var-init=zero)
+
+# PAC + BTI. Only on Android: Apple CPUs have no BTI, and Apple's pointer
+# authentication is the arm64e ABI (Xcode "Enhanced Security" capability),
+# not -mbranch-protection on arm64.
+if(ANDROID AND ${A_PREFIX}_ANDROID_ABI STREQUAL "arm64-v8a")
+	fPrivateHardeningAddCheckedCompileFlag(CXX "${${A_PREFIX}_CLANG}" -mbranch-protection=standard)
+endif()
+
 if(APPLE)
 	target_link_options(${A_NAME_TARGET} INTERFACE $<${${A_PREFIX}_IS_EXECUTABLE}:LINKER:-pie>)
 elseif(ANDROID)
@@ -298,7 +327,13 @@ if(ANDROID)
 		$<${${A_PREFIX}_IS_LINKED}:LINKER:-z,relro>
 		$<${${A_PREFIX}_IS_LINKED}:LINKER:-z,now>
 		$<${${A_PREFIX}_IS_LINKED}:LINKER:-z,noexecstack>
+		$<${${A_PREFIX}_IS_SHARED}:LINKER:--no-undefined>
 	)
+	if(${A_PREFIX}_ANDROID_ABI STREQUAL "arm64-v8a" OR ${A_PREFIX}_ANDROID_ABI STREQUAL "x86_64")
+		target_link_options(${A_NAME_TARGET} INTERFACE
+			$<${${A_PREFIX}_IS_LINKED}:LINKER:-z,max-page-size=16384>
+		)
+	endif()
 endif()
 
 if(${A_PREFIX}_IS_ANDROID_ARM32)
@@ -307,6 +342,10 @@ else()
 	set(${A_PREFIX}_FORTIFY_LEVEL 3)
 endif()
 
+# Kept as compile options, not compile definitions: the generators place
+# definitions BEFORE the flags (CMAKE_<LANG>_FLAGS and COMPILE_OPTIONS), so a
+# -D_FORTIFY_SOURCE=2 from the toolchain flags (Android NDK) would override a
+# compile definition, and -U_FORTIFY_SOURCE would remove it entirely.
 target_compile_options(${A_NAME_TARGET} INTERFACE
 	$<$<AND:${${A_PREFIX}_OPTIMISED},${${A_PREFIX}_CLANG}>:-U_FORTIFY_SOURCE>
 	$<$<AND:${${A_PREFIX}_OPTIMISED},${${A_PREFIX}_CLANG}>:-D_FORTIFY_SOURCE=${${A_PREFIX}_FORTIFY_LEVEL}>
@@ -342,12 +381,13 @@ target_compile_options(${A_NAME_TARGET} INTERFACE
 )
 
 if(${A_PREFIX}_HARDENING_QT_DEFINES)
-	target_compile_options(${A_NAME_TARGET} INTERFACE
-		$<${${A_PREFIX}_CLANG}:-DQT_NO_CAST_FROM_ASCII>
-		$<${${A_PREFIX}_CLANG}:-DQT_NO_CAST_TO_ASCII>
-		$<${${A_PREFIX}_CLANG}:-DQT_NO_URL_CAST_FROM_STRING>
-		$<${${A_PREFIX}_CLANG}:-DQT_DISABLE_DEPRECATED_BEFORE=${${A_PREFIX}_HARDENING_QT_DISABLE_DEPRECATED_BEFORE}>
-		$<${${A_PREFIX}_CLANG}:-DQT_STRICT_ITERATORS>
+	target_compile_definitions(${A_NAME_TARGET} INTERFACE
+		$<${${A_PREFIX}_CLANG}:QT_NO_CAST_FROM_ASCII>
+		$<${${A_PREFIX}_CLANG}:QT_NO_CAST_TO_ASCII>
+		$<${${A_PREFIX}_CLANG}:QT_NO_CAST_FROM_BYTEARRAY>
+		$<${${A_PREFIX}_CLANG}:QT_NO_URL_CAST_FROM_STRING>
+		$<${${A_PREFIX}_CLANG}:QT_DISABLE_DEPRECATED_BEFORE=${${A_PREFIX}_HARDENING_QT_DISABLE_DEPRECATED_BEFORE}>
+		$<${${A_PREFIX}_CLANG}:QT_STRICT_ITERATORS>
 	)
 endif()
 
@@ -514,9 +554,9 @@ endfunction()
 
 # ------------------------------
 # @description Applies every hardening setting to the given targets. The
-#   APrivateHardening INTERFACE options are copied as PRIVATE properties,
-#   so nothing leaks into the targets' public interface or into
-#   install(EXPORT) sets. Additionally sets POSITION_INDEPENDENT_CODE,
+#   APrivateHardening INTERFACE options and definitions are copied as
+#   PRIVATE properties, so nothing leaks into the targets' public interface
+#   or into install(EXPORT) sets. Additionally sets POSITION_INDEPENDENT_CODE,
 #   hidden visibility (unless the target already chose one) and the native
 #   Xcode ARC/warning settings. Link options are not added to static and
 #   object libraries.
@@ -541,6 +581,7 @@ function(fPrivateHardeningApply)
 	get_property(_L_HIDDEN GLOBAL PROPERTY A_PRIVATE_HARDENING_HIDDEN)
 	get_property(_L_XCODE_ARC GLOBAL PROPERTY A_PRIVATE_HARDENING_XCODE_ARC)
 	get_target_property(_L_OPTIONS ${A_NAME_TARGET} INTERFACE_COMPILE_OPTIONS)
+	get_target_property(_L_DEFINITIONS ${A_NAME_TARGET} INTERFACE_COMPILE_DEFINITIONS)
 	get_target_property(_L_LINK ${A_NAME_TARGET} INTERFACE_LINK_OPTIONS)
 
 	foreach(_L_I_TARGET IN LISTS ARGN)
@@ -581,6 +622,10 @@ function(fPrivateHardeningApply)
 
 		if(_L_OPTIONS)
 			target_compile_options(${_L_I_TARGET} PRIVATE ${_L_OPTIONS})
+		endif()
+
+		if(_L_DEFINITIONS)
+			target_compile_definitions(${_L_I_TARGET} PRIVATE ${_L_DEFINITIONS})
 		endif()
 
 		if(_L_LINK AND NOT _L_I_TYPE STREQUAL "STATIC_LIBRARY" AND NOT _L_I_TYPE STREQUAL "OBJECT_LIBRARY")
@@ -672,7 +717,8 @@ endfunction()
 
 function(fPrivateHardeningAutoStage1)
 
-	cmake_language(DEFER CALL fPrivateHardeningAutoStage2)
+	get_property(_L_DIR GLOBAL PROPERTY A_PRIVATE_HARDENING_AUTO_DIR)
+	cmake_language(DEFER DIRECTORY "${_L_DIR}" CALL fPrivateHardeningAutoStage2)
 
 endfunction()
 # ------------------------------
