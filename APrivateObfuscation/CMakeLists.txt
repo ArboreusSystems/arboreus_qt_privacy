@@ -76,7 +76,6 @@ set(${A_PREFIX}_SOURCES_PRECOMPILED_HEADERS_PUBLIC)
 set(${A_PREFIX}_SOURCES_PRECOMPILED_HEADERS_PRIVATE)
 set(${A_PREFIX}_SOURCES_HEADERS)
 set(${A_PREFIX}_SOURCES_CPP)
-set(${A_PREFIX}_SOURCES_RESOURCES)
 
 set(${A_PREFIX}_INCLUDE_DIR_PUBLIC)
 
@@ -93,8 +92,9 @@ set(${A_PREFIX}_SOURCES_HEADERS
 	${${A_PREFIX}_WRAPPER_HEADER}
 )
 
-set(${A_PREFIX}_SOURCES_CPP
-    ${${A_PREFIX}_SOURCES_CPP}
+set(${A_PREFIX}_SOURCES_SCRIPTS
+	${${A_PREFIX}_SOURCES_SCRIPTS}
+	${${A_PREFIX}_DIR_ROOT}/APrivateObfuscationCheck.sh
 )
 
 set(${A_PREFIX}_SOURCES
@@ -102,8 +102,7 @@ set(${A_PREFIX}_SOURCES
     ${${A_PREFIX}_SOURCES_PRECOMPILED_HEADERS_PRIVATE}
     ${${A_PREFIX}_SOURCES_PRECOMPILED_HEADERS_PUBLIC}
     ${${A_PREFIX}_SOURCES_HEADERS}
-    ${${A_PREFIX}_SOURCES_CPP}
-    ${${A_PREFIX}_SOURCES_RESOURCES}
+	${${A_PREFIX}_SOURCES_SCRIPTS}
 )
 
 set(${A_PREFIX}_INCLUDE_DIR_PUBLIC
@@ -157,11 +156,21 @@ if(NOT ${A_PREFIX}_OBFUSCATION_USE_XORSTR)
 	)
 endif()
 
+# Xcode, and any generator building several Apple architectures at once, use a
+# precompiled header only when it is the first -include, so there the wrapper is
+# added to the precompiled header of every target by fPrivateObfuscationApply.
+# Otherwise (Ninja, Android) it is force-included, which works with any
+# precompiled header.
+list(LENGTH CMAKE_OSX_ARCHITECTURES ${A_PREFIX}_ARCH_COUNT)
 if(${A_PREFIX}_OBFUSCATION_FORCE_INCLUDE)
-	target_compile_options(${A_NAME_TARGET}
-		INTERFACE
-			"$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:SHELL:-include \"${${A_PREFIX}_WRAPPER_HEADER}\">"
-	)
+	if(CMAKE_GENERATOR STREQUAL "Xcode" OR ${A_PREFIX}_ARCH_COUNT GREATER 1)
+		set_property(GLOBAL PROPERTY A_PRIVATE_OBFUSCATION_PCH_HEADER "${${A_PREFIX}_WRAPPER_HEADER}")
+	else()
+		target_compile_options(${A_NAME_TARGET}
+			INTERFACE
+				"$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:SHELL:-include \"${${A_PREFIX}_WRAPPER_HEADER}\">"
+		)
+	endif()
 endif()
 
 
@@ -176,12 +185,3 @@ if(${A_PREFIX}_OBFUSCATION_AUTO_APPLY AND ${A_PREFIX}_PARENT_DIR)
 	cmake_language(DEFER DIRECTORY "${${A_PREFIX}_PARENT_DIR}" CALL fPrivateObfuscationAutoStage1)
 	message(STATUS "${A_NAME_TARGET}: automatic obfuscation scheduled for ${${A_PREFIX}_PARENT_DIR}")
 endif()
-
-
-## ----------------------------------------
-## Checking scripts
-
-add_custom_target(${A_NAME_TARGET}Scripts
-	SOURCES
-		"${${A_PREFIX}_DIR_ROOT}/APrivateObfuscationCheck.sh"
-)
