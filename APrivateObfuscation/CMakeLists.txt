@@ -176,3 +176,12 @@ if(${A_PREFIX}_OBFUSCATION_AUTO_APPLY AND ${A_PREFIX}_PARENT_DIR)
 	cmake_language(DEFER DIRECTORY "${${A_PREFIX}_PARENT_DIR}" CALL fPrivateObfuscationAutoStage1)
 	message(STATUS "${A_NAME_TARGET}: automatic obfuscation scheduled for ${${A_PREFIX}_PARENT_DIR}")
 endif()
+
+
+## ----------------------------------------
+## Checking scripts
+
+add_custom_target(${A_NAME_TARGET}Scripts
+	SOURCES
+		"${${A_PREFIX}_DIR_ROOT}/APrivateObfuscationCheck.sh"
+)

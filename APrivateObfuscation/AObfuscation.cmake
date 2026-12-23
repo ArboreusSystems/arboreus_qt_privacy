@@ -24,7 +24,8 @@ endmacro()
 # ------------------------------
 # @description Switches obfuscation on for the given targets. The
 #   APrivateObfuscation usage requirements (include directories, the release
-#   compile definition and the force-include option) are copied as PRIVATE
+#   compile definition and the force-include option, or the precompiled header
+#   entry with the Xcode generator) are copied as PRIVATE
 #   properties, so nothing leaks into the targets' public interface or into
 #   install(EXPORT) sets. Imported, INTERFACE and UTILITY targets, targets with
 #   A_PRIVATE_OBFUSCATION_SKIP and already-done targets are skipped; aliases are
@@ -44,6 +45,7 @@ function(fPrivateObfuscationApply)
     get_target_property(_L_OPTIONS ${A_NAME_TARGET} INTERFACE_COMPILE_OPTIONS)
     get_target_property(_L_DEFINITIONS ${A_NAME_TARGET} INTERFACE_COMPILE_DEFINITIONS)
     get_target_property(_L_INCLUDES ${A_NAME_TARGET} INTERFACE_INCLUDE_DIRECTORIES)
+    get_property(_L_PCH_HEADER GLOBAL PROPERTY A_PRIVATE_OBFUSCATION_PCH_HEADER)
 
     foreach(_L_I_TARGET IN LISTS ARGN)
 
@@ -78,6 +80,13 @@ function(fPrivateObfuscationApply)
 
         if(_L_OPTIONS)
             target_compile_options(${_L_I_TARGET} PRIVATE ${_L_OPTIONS})
+        endif()
+
+        # A target with PRECOMPILE_HEADERS_REUSE_FROM gets the wrapper from the
+        # target it reuses.
+        get_target_property(_L_I_PCH_REUSE ${_L_I_TARGET} PRECOMPILE_HEADERS_REUSE_FROM)
+        if(_L_PCH_HEADER AND NOT _L_I_PCH_REUSE)
+            target_precompile_headers(${_L_I_TARGET} PRIVATE "${_L_PCH_HEADER}")
         endif()
 
         set_target_properties(${_L_I_TARGET} PROPERTIES A_PRIVATE_OBFUSCATION_APPLIED TRUE)
