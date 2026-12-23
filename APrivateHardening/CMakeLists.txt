@@ -119,6 +119,7 @@ cmake_minimum_required(VERSION 3.30)
 
 set(A_NAME_TARGET APrivateHardening)
 set(A_PREFIX A_${A_NAME_TARGET})
+set(${A_PREFIX}_DIR_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 
 if(TARGET ${A_NAME_TARGET})
 	message(STATUS "${A_NAME_TARGET}: already added, skipping")
@@ -759,3 +760,9 @@ if(${A_PREFIX}_HARDENING_AUTO_APPLY AND ${A_PREFIX}_PARENT_DIR)
 	cmake_language(DEFER DIRECTORY "${${A_PREFIX}_PARENT_DIR}" CALL fPrivateHardeningAutoStage1)
 	message(STATUS "${A_NAME_TARGET}: automatic hardening scheduled for ${${A_PREFIX}_PARENT_DIR}")
 endif()
+
+
+add_custom_target(${A_NAME_TARGET}Scripts
+	SOURCES
+		"${${A_PREFIX}_DIR_ROOT}/APrivateHardeningCheck.sh"
+)
