@@ -201,7 +201,11 @@ endif()
 
 message(STATUS "${A_NAME_TARGET}: ${${A_PREFIX}_PLATFORM}, ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}, Qt ${Qt6_VERSION}")
 
-add_library(${A_NAME_TARGET} INTERFACE)
+add_library(${A_NAME_TARGET}
+	INTERFACE
+		${${A_PREFIX}_DIR_ROOT}/APrivateHardeningCheck.sh
+)
+
 add_library(ARB::${A_NAME_TARGET} ALIAS ${A_NAME_TARGET})
 
 
@@ -760,9 +764,3 @@ if(${A_PREFIX}_HARDENING_AUTO_APPLY AND ${A_PREFIX}_PARENT_DIR)
 	cmake_language(DEFER DIRECTORY "${${A_PREFIX}_PARENT_DIR}" CALL fPrivateHardeningAutoStage1)
 	message(STATUS "${A_NAME_TARGET}: automatic hardening scheduled for ${${A_PREFIX}_PARENT_DIR}")
 endif()
-
-
-add_custom_target(${A_NAME_TARGET}Scripts
-	SOURCES
-		"${${A_PREFIX}_DIR_ROOT}/APrivateHardeningCheck.sh"
-)
